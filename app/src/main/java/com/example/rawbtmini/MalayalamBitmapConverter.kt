@@ -9,6 +9,16 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 
+private sealed class ReceiptRow(val rowHeightPx: Int) {
+    class Single(val layout: StaticLayout, heightPx: Int) : ReceiptRow(heightPx)
+    class LeftRight(
+        val leftLayout: StaticLayout,
+        val rightText: String,
+        val rightPaint: Paint,
+        heightPx: Int
+    ) : ReceiptRow(heightPx)
+}
+
 object MalayalamBitmapConverter {
 
     private const val WIDTH_58MM_PX = 384
@@ -56,17 +66,7 @@ object MalayalamBitmapConverter {
             textAlign = Paint.Align.RIGHT
         }
 
-        sealed class DrawRow(val heightPx: Int) {
-            class SingleLayout(val layout: StaticLayout, h: Int) : DrawRow(h)
-            class LeftRightRow(
-                val leftLayout: StaticLayout,
-                val rightText: String,
-                val rightPaint: Paint,
-                val rowHeight: Int
-            ) : DrawRow(rowHeight)
-        }
-
-        val rows = ArrayList<DrawRow>()
+        val rows = ArrayList<ReceiptRow>()
         var totalHeight = 16
 
         lines.forEachIndexed { index, line ->
@@ -83,7 +83,7 @@ object MalayalamBitmapConverter {
                 val lPaint = if (isTotal) totalLeftPaint else itemLeftPaint
                 val rPaint = if (isTotal) totalRightPaint else itemRightPaint
 
-                val priceReserveWidth = if (isTotal) 95 else 75
+                val priceReserveWidth = if (isTotal) 85 else 75
                 val leftMaxWidth = (usableWidth - priceReserveWidth).coerceAtLeast(160)
 
                 val leftLayout = StaticLayout.Builder
@@ -96,14 +96,39 @@ object MalayalamBitmapConverter {
                 val rightHeight = (rPaint.fontSpacing + 6f).toInt()
                 val rowH = maxOf(leftLayout.height, rightHeight) + 8
 
-                rows.add(DrawRow.LeftRightRow(leftLayout, rightPart, rPaint, rowH))
+                rows.add(ReceiptRow.LeftRight(leftLayout, rightPart, rPaint, rowH))
                 totalHeight += rowH
             } else {
-                val (paintToUse, align, spaceAfter, textToDraw) = when {
-                    isFirstHeader -> Quad(headerPaint, Layout.Alignment.ALIGN_CENTER, 6, line)
-                    isMetaLine -> Quad(metaPaint, Layout.Alignment.ALIGN_CENTER, 6, line)
-                    isDash -> Quad(metaPaint, Layout.Alignment.ALIGN_CENTER, 10, "----------------------------------------")
-                    else -> Quad(itemLeftPaint, Layout.Alignment.ALIGN_NORMAL, 8, line)
+                val paintToUse: TextPaint
+                val align: Layout.Alignment
+                val spaceAfter: Int
+                val textToDraw: String
+
+                when {
+                    isFirstHeader -> {
+                        paintToUse = headerPaint
+                        align = Layout.Alignment.ALIGN_CENTER
+                        spaceAfter = 6
+                        textToDraw = line
+                    }
+                    isMetaLine -> {
+                        paintToUse = metaPaint
+                        align = Layout.Alignment.ALIGN_CENTER
+                        spaceAfter = 6
+                        textToDraw = line
+                    }
+                    isDash -> {
+                        paintToUse = metaPaint
+                        align = Layout.Alignment.ALIGN_CENTER
+                        spaceAfter = 10
+                        textToDraw = "----------------------------------------"
+                    }
+                    else -> {
+                        paintToUse = itemLeftPaint
+                        align = Layout.Alignment.ALIGN_NORMAL
+                        spaceAfter = 8
+                        textToDraw = line
+                    }
                 }
 
                 val layout = StaticLayout.Builder
@@ -114,7 +139,7 @@ object MalayalamBitmapConverter {
                     .build()
 
                 val h = layout.height + spaceAfter
-                rows.add(DrawRow.SingleLayout(layout, h))
+                rows.add(ReceiptRow.Single(layout, h))
                 totalHeight += h
             }
         }
@@ -130,13 +155,13 @@ object MalayalamBitmapConverter {
 
         for (row in rows) {
             when (row) {
-                is DrawRow.SingleLayout -> {
+                is ReceiptRow.Single -> {
                     canvas.save()
                     canvas.translate(MARGIN_PX.toFloat(), currentY)
                     row.layout.draw(canvas)
                     canvas.restore()
                 }
-                is DrawRow.LeftRightRow -> {
+                is ReceiptRow.LeftRight -> {
                     canvas.save()
                     canvas.translate(MARGIN_PX.toFloat(), currentY)
                     row.leftLayout.draw(canvas)
@@ -146,11 +171,9 @@ object MalayalamBitmapConverter {
                     canvas.drawText(row.rightText, rightEdgeX, baselineY, row.rightPaint)
                 }
             }
-            currentY += row.heightPx
+            currentY += row.rowHeightPx
         }
 
         return bitmap
     }
-
-    private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 }
