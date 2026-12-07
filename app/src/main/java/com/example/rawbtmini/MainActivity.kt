@@ -1,4 +1,4 @@
-package com.example.malayalamprinter // നിങ്ങളുടെ യഥാർത്ഥ package പേര് ഇവിടെ നിലനിർത്തുക
+package com.example.malayalamprinter
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -102,7 +102,6 @@ class MainActivity : AppCompatActivity() {
         if (uri.scheme.equals("myprint", ignoreCase = true)) {
             val rawText = uri.getQueryParameter("text")
             if (!rawText.isNullOrBlank()) {
-                // പഴയ ബിൽ മാറ്റി പുതിയ ബിൽ ബോക്സിലേക്ക് സെറ്റ് ചെയ്യുന്നു
                 etReceiptText.setText("")
                 etReceiptText.setText(rawText)
                 etReceiptText.setSelection(etReceiptText.text.length)
@@ -255,9 +254,7 @@ class MainActivity : AppCompatActivity() {
         val bytesPerRow = (width + 7) / 8
 
         val result = ArrayList<Byte>()
-        // Initialize printer
         result.addAll(listOf(0x1B, 0x40))
-        // GS v 0 m xL xH yL yH (normal mode = 0)
         result.addAll(listOf(0x1D, 0x76, 0x30, 0x00))
         result.add((bytesPerRow and 0xFF).toByte())
         result.add(((bytesPerRow shr 8) and 0xFF).toByte())
