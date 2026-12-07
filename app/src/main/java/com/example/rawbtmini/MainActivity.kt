@@ -101,19 +101,24 @@ class MainActivity : AppCompatActivity() {
         handleIncomingIntent(intent)
     }
 
+
     private fun handleIncomingIntent(incoming: Intent?) {
         val extracted = PrintPayloadParser.extractReceiptText(incoming?.data) ?: return
         etReceiptText.setText(extracted)
 
-        val savedMac = etMacAddress.text.toString().trim()
+        val savedMac = prefs.getString("printer_mac", "")?.trim().orEmpty().ifEmpty {
+            etMacAddress.text.toString().trim()
+        }
+
         if (savedMac.isNotEmpty()) {
-            printMalayalamText(savedMac, extracted)
+            etMacAddress.setText(savedMac)
+            printMalayalamText(savedMac, extracted, autoReturn = true)
         } else {
             tvStatus.text = "ബിൽ ലഭിച്ചു — പ്രിന്റർ തിരഞ്ഞെടുക്കുക"
         }
     }
 
-    private fun printMalayalamText(macAddress: String, text: String) {
+    private fun printMalayalamText(macAddress: String, text: String, autoReturn: Boolean = false) {
         tvStatus.text = "പ്രിന്റ് ചെയ്യുന്നു..."
         try {
             val bitmap = MalayalamBitmapConverter.textTo58mmBitmap(text)
@@ -124,6 +129,9 @@ class MainActivity : AppCompatActivity() {
                     result.onSuccess {
                         tvStatus.text = "പ്രിന്റിംഗ് പൂർത്തിയായി"
                         Toast.makeText(this, "പ്രിന്റിംഗ് പൂർത്തിയായി", Toast.LENGTH_SHORT).show()
+                        if (autoReturn) {
+                            tvStatus.postDelayed({ finish() }, 600)
+                        }
                     }.onFailure { err ->
                         tvStatus.text = err.message ?: "പ്രിന്റ് പിഴവ്"
                         Toast.makeText(this, err.message ?: "പ്രിന്റ് പിഴവ്", Toast.LENGTH_LONG).show()
