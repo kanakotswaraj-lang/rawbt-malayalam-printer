@@ -12,7 +12,7 @@ import android.text.TextPaint
 object MalayalamBitmapConverter {
 
     private const val WIDTH_58MM_PX = 384
-    private const val MARGIN_PX = 10
+    private const val MARGIN_PX = 6
 
     fun textTo58mmBitmap(rawText: String): Bitmap {
         val usableWidth = WIDTH_58MM_PX - (MARGIN_PX * 2)
@@ -30,74 +30,93 @@ object MalayalamBitmapConverter {
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
 
-        val itemPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        val itemLeftPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
             textSize = 21f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
 
-        val totalPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        val itemRightPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 21f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            textAlign = Paint.Align.RIGHT
+        }
+
+        val totalLeftPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
             textSize = 24f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
 
-        val layouts = ArrayList<Pair<StaticLayout, Int>>()
+        val totalRightPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 24f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            textAlign = Paint.Align.RIGHT
+        }
+
+        sealed class DrawRow(val heightPx: Int) {
+            class SingleLayout(val layout: StaticLayout, h: Int) : DrawRow(h)
+            class LeftRightRow(
+                val leftLayout: StaticLayout,
+                val rightText: String,
+                val rightPaint: Paint,
+                val rowHeight: Int
+            ) : DrawRow(rowHeight)
+        }
+
+        val rows = ArrayList<DrawRow>()
         var totalHeight = 16
 
         lines.forEachIndexed { index, line ->
             val isDash = line.startsWith("---") || line.startsWith("===")
-            val isTotalLine = line.startsWith("ആകെ തുക") || line.startsWith("ആകെ സാധനങ്ങൾ")
             val isFirstHeader = index == 0
             val isMetaLine = index in 1..2
 
-            val paintToUse: TextPaint
-            val align: Layout.Alignment
-            val spaceAfter: Int
+            val splitIndex = line.lastIndexOf(" = ")
+            if (!isFirstHeader && !isMetaLine && !isDash && splitIndex != -1) {
+                val leftPart = line.substring(0, splitIndex).trim()
+                val rightPart = line.substring(splitIndex + 3).trim()
 
-            when {
-                isFirstHeader -> {
-                    paintToUse = headerPaint
-                    align = Layout.Alignment.ALIGN_CENTER
-                    spaceAfter = 6
-                }
-                isMetaLine -> {
-                    paintToUse = metaPaint
-                    align = Layout.Alignment.ALIGN_CENTER
-                    spaceAfter = 6
-                }
-                isDash -> {
-                    paintToUse = metaPaint
-                    align = Layout.Alignment.ALIGN_CENTER
-                    spaceAfter = 10
-                }
-                isTotalLine -> {
-                    paintToUse = totalPaint
-                    align = Layout.Alignment.ALIGN_NORMAL
-                    spaceAfter = 8
-                }
-                else -> {
-                    paintToUse = itemPaint
-                    align = Layout.Alignment.ALIGN_NORMAL
-                    spaceAfter = 8
-                }
-            }
+                val isTotal = leftPart.startsWith("ആകെ തുക") || leftPart.startsWith("ആകെ സാധനങ്ങൾ")
+                val lPaint = if (isTotal) totalLeftPaint else itemLeftPaint
+                val rPaint = if (isTotal) totalRightPaint else itemRightPaint
 
-            val displayText = if (isDash) {
-                "----------------------------------------"
+                val priceReserveWidth = if (isTotal) 95 else 75
+                val leftMaxWidth = (usableWidth - priceReserveWidth).coerceAtLeast(160)
+
+                val leftLayout = StaticLayout.Builder
+                    .obtain(leftPart, 0, leftPart.length, lPaint, leftMaxWidth)
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                    .setLineSpacing(4f, 1.0f)
+                    .setIncludePad(true)
+                    .build()
+
+                val rightHeight = (rPaint.fontSpacing + 6f).toInt()
+                val rowH = maxOf(leftLayout.height, rightHeight) + 8
+
+                rows.add(DrawRow.LeftRightRow(leftLayout, rightPart, rPaint, rowH))
+                totalHeight += rowH
             } else {
-                line
+                val (paintToUse, align, spaceAfter, textToDraw) = when {
+                    isFirstHeader -> Quad(headerPaint, Layout.Alignment.ALIGN_CENTER, 6, line)
+                    isMetaLine -> Quad(metaPaint, Layout.Alignment.ALIGN_CENTER, 6, line)
+                    isDash -> Quad(metaPaint, Layout.Alignment.ALIGN_CENTER, 10, "----------------------------------------")
+                    else -> Quad(itemLeftPaint, Layout.Alignment.ALIGN_NORMAL, 8, line)
+                }
+
+                val layout = StaticLayout.Builder
+                    .obtain(textToDraw, 0, textToDraw.length, paintToUse, usableWidth)
+                    .setAlignment(align)
+                    .setLineSpacing(5f, 1.0f)
+                    .setIncludePad(true)
+                    .build()
+
+                val h = layout.height + spaceAfter
+                rows.add(DrawRow.SingleLayout(layout, h))
+                totalHeight += h
             }
-
-            val staticLayout = StaticLayout.Builder
-                .obtain(displayText, 0, displayText.length, paintToUse, usableWidth)
-                .setAlignment(align)
-                .setLineSpacing(5f, 1.0f)
-                .setIncludePad(true)
-                .build()
-
-            layouts.add(Pair(staticLayout, spaceAfter))
-            totalHeight += staticLayout.height + spaceAfter
         }
 
         totalHeight += 28
@@ -107,14 +126,31 @@ object MalayalamBitmapConverter {
         canvas.drawColor(Color.WHITE)
 
         var currentY = 16f
-        for ((layout, spaceAfter) in layouts) {
-            canvas.save()
-            canvas.translate(MARGIN_PX.toFloat(), currentY)
-            layout.draw(canvas)
-            canvas.restore()
-            currentY += layout.height + spaceAfter
+        val rightEdgeX = (WIDTH_58MM_PX - MARGIN_PX).toFloat()
+
+        for (row in rows) {
+            when (row) {
+                is DrawRow.SingleLayout -> {
+                    canvas.save()
+                    canvas.translate(MARGIN_PX.toFloat(), currentY)
+                    row.layout.draw(canvas)
+                    canvas.restore()
+                }
+                is DrawRow.LeftRightRow -> {
+                    canvas.save()
+                    canvas.translate(MARGIN_PX.toFloat(), currentY)
+                    row.leftLayout.draw(canvas)
+                    canvas.restore()
+
+                    val baselineY = currentY + (row.rightPaint.fontSpacing * 0.82f)
+                    canvas.drawText(row.rightText, rightEdgeX, baselineY, row.rightPaint)
+                }
+            }
+            currentY += row.heightPx
         }
 
         return bitmap
     }
+
+    private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 }
