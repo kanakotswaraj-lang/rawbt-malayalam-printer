@@ -8,7 +8,13 @@ object PrintPayloadParser {
 
     fun extractReceiptText(uri: Uri?): String? {
         if (uri == null) return null
-        if (uri.scheme != "myprint" || uri.host != "print") return null
+        if (!uri.scheme.equals("myprint", ignoreCase = true)) return null
+        if (uri.host != null && !uri.host.equals("print", ignoreCase = true)) return null
+
+        val directText = uri.getQueryParameter("text")
+        if (!directText.isNullOrBlank()) {
+            return directText.trim()
+        }
 
         val encodedPayload = uri.getQueryParameter("payload") ?: return null
         if (encodedPayload.isBlank()) return null
