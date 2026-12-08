@@ -1,4 +1,4 @@
-package com.example.rawbtmini
+package com.smilekart.pos.malayalam
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
@@ -25,7 +25,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvStatus: TextView
 
     private val prefs by lazy {
-        getSharedPreferences("rawbtmini_prefs", Context.MODE_PRIVATE)
+        getSharedPreferences("smilekart_pos_malayalam_prefs", Context.MODE_PRIVATE)
     }
 
     private val permissionLauncher = registerForActivityResult(
