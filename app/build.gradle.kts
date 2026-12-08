@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.rawbtmini"
+    namespace = "com.smilekart.pos.malayalam"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.rawbtmini"
+        applicationId = "com.smilekart.pos.malayalam"
         minSdk = 21
         targetSdk = 34
         versionCode = 1
