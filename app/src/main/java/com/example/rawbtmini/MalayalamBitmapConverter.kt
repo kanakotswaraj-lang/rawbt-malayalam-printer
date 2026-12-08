@@ -1,4 +1,4 @@
-package com.example.rawbtmini
+package com.smilekart.pos.malayalam
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
