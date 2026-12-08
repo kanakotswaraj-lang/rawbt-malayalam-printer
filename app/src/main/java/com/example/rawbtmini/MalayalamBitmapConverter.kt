@@ -22,7 +22,7 @@ private sealed class ReceiptRow(val rowHeightPx: Int) {
 object MalayalamBitmapConverter {
 
     private const val WIDTH_58MM_PX = 384
-    private const val MARGIN_PX = 6
+    private const val MARGIN_PX = 10
 
     fun textTo58mmBitmap(rawText: String): Bitmap {
         val usableWidth = WIDTH_58MM_PX - (MARGIN_PX * 2)
@@ -30,28 +30,28 @@ object MalayalamBitmapConverter {
 
         val headerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 26f
+            textSize = 25f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             isFakeBoldText = true
         }
 
         val metaPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 18f
+            textSize = 17f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             isFakeBoldText = true
         }
 
         val itemLeftPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 21f
+            textSize = 20f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             isFakeBoldText = true
         }
 
         val itemRightPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 21f
+            textSize = 20f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             isFakeBoldText = true
             textAlign = Paint.Align.RIGHT
@@ -59,14 +59,14 @@ object MalayalamBitmapConverter {
 
         val totalLeftPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 24f
+            textSize = 23f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             isFakeBoldText = true
         }
 
         val totalRightPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 24f
+            textSize = 23f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             isFakeBoldText = true
             textAlign = Paint.Align.RIGHT
@@ -105,7 +105,7 @@ object MalayalamBitmapConverter {
                 val rPaint = if (isTotal) totalRightPaint else itemRightPaint
 
                 val priceReserveWidth = if (isTotal) 115 else 75
-                val leftMaxWidth = (usableWidth - priceReserveWidth).coerceAtLeast(140)
+                val leftMaxWidth = (usableWidth - priceReserveWidth).coerceAtLeast(135)
 
                 val leftLayout = StaticLayout.Builder
                     .obtain(leftPart, 0, leftPart.length, lPaint, leftMaxWidth)
@@ -148,7 +148,7 @@ object MalayalamBitmapConverter {
                         paintToUse = metaPaint
                         align = Layout.Alignment.ALIGN_CENTER
                         spaceAfter = 10
-                        textToDraw = "----------------------------------------"
+                        textToDraw = "--------------------------------"
                     }
                     else -> {
                         paintToUse = itemLeftPaint
