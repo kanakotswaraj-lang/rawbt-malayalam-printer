@@ -16,7 +16,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="മലയാളം പ്രിന്റർ"
+        android:label="Smile kart POS malayalam"
         android:supportsRtl="true"
         android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
 
