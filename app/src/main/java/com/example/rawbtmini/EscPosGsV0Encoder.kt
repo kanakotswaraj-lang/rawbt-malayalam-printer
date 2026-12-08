@@ -6,7 +6,7 @@ import java.io.ByteArrayOutputStream
 
 object EscPosGsV0Encoder {
 
-    fun encode(bitmap: Bitmap, threshold: Int = 135): ByteArray {
+    fun encode(bitmap: Bitmap, threshold: Int = 190): ByteArray {
         val width = bitmap.width
         val height = bitmap.height
         val bytesPerRow = (width + 7) / 8
