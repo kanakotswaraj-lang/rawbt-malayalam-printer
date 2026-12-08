@@ -1,4 +1,4 @@
-package com.example.rawbtmini
+package com.smilekart.pos.malayalam
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
